@@ -24,13 +24,20 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Supabase settings come from .env.production in the repo, or from repository *variables*
+      # (Settings > Secrets and variables > Actions > Variables) when those are set. Empty
+      # variables are skipped so they can't blank out the file's values.
+      - name: Supabase settings from repository variables
+        env:
+          SB_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SB_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then
+            printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_PUBLISHABLE_KEY=%s\n' "$SB_URL" "$SB_KEY" > .env.production.local
+          fi
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
-          # optional: set these as repository *variables* (Settings > Secrets and variables > Actions > Variables)
-          # to turn on Supabase sync. The publishable key is meant to be public.
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
