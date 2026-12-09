@@ -14,13 +14,15 @@ export function haversineMeters(a: LngLat, b: LngLat): number {
 
 const usesMiles = () => /^en-(US|LR|MM)$/i.test(navigator.language);
 
-export function formatDistance(m: number): string {
-  if (usesMiles()) {
+type Units = { m: string; km: string; ft: string; mi: string };
+
+export function formatDistance(m: number, u: Units = { m: "m", km: "km", ft: "ft", mi: "mi" }): string {
+  if (usesMiles() && u.mi === "mi") {
     const mi = m / 1609.344;
-    return mi < 0.1 ? `${Math.round(m * 3.28084)} ft` : `${mi < 10 ? mi.toFixed(2) : Math.round(mi)} mi`;
+    return mi < 0.1 ? `${Math.round(m * 3.28084)} ${u.ft}` : `${mi < 10 ? mi.toFixed(2) : Math.round(mi)} ${u.mi}`;
   }
-  if (m < 1000) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
-  return `${m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000)} km`;
+  if (m < 1000) return `${Math.max(10, Math.round(m / 10) * 10)} ${u.m}`;
+  return `${m < 10000 ? (m / 1000).toFixed(1) : Math.round(m / 1000)} ${u.km}`;
 }
 
 export const navLinks = ({ lat, lng }: LngLat) => ({
@@ -48,7 +50,8 @@ function describe(p: PhotonFeature["properties"]): { name: string; sub: string }
   return { name, sub };
 }
 
-const lang = () => (navigator.language.startsWith("he") ? "default" : "en");
+// Photon has no Hebrew mode: "default" returns local names (Hebrew in Israel)
+const lang = () => (document.documentElement.lang === "he" ? "default" : "en");
 
 export async function searchPlaces(q: string, near?: LngLat, signal?: AbortSignal): Promise<Place[]> {
   const u = new URL("https://photon.komoot.io/api/");

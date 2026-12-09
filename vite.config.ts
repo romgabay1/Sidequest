@@ -15,7 +15,7 @@ function csp(env: Record<string, string>): Plugin {
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://tiles.openfreemap.org",
-    "font-src 'self'",
+    "font-src 'self' data:",
     `connect-src ${connect}`,
     "worker-src 'self' blob:",
     "object-src 'none'",

@@ -21,15 +21,14 @@ export const C = {
   halo: "#22243a",
 };
 
-const nameExpr = () => {
-  const l = navigator.language.slice(0, 2);
-  const local = l === "he" ? "name:he" : l === "ar" ? "name:ar" : "name:en";
+const nameExpr = (lang: string) => {
+  const local = lang === "he" ? "name:he" : lang === "ar" ? "name:ar" : "name:en";
   return ["coalesce", ["get", local], ["get", "name:latin"], ["get", "name"]];
 };
 
 const GREEN_CLASSES = ["park", "grass", "wood", "forest", "cemetery", "pitch", "golf_course", "garden", "playground", "recreation_ground", "farmland", "meadow", "scrub", "nature_reserve"];
 
-function restyleLayer(layer: LayerSpecification): LayerSpecification | null {
+function restyleLayer(layer: LayerSpecification, lang: string): LayerSpecification | null {
   const l = layer as LayerSpecification & { "source-layer"?: string; paint?: Record<string, unknown>; layout?: Record<string, unknown> };
   const sl = l["source-layer"];
   const paint: Record<string, unknown> = { ...(l.paint ?? {}) };
@@ -99,13 +98,13 @@ function restyleLayer(layer: LayerSpecification): LayerSpecification | null {
       if (layout["icon-image"] && sl !== "place") return null; // road shields etc.
       if (sl === "transportation_name") {
         Object.assign(paint, { "text-color": "#5d6290", "text-halo-color": "#eef0fa", "text-halo-width": 1.2 });
-        layout["text-field"] = nameExpr();
+        layout["text-field"] = nameExpr(lang);
         return { ...l, paint, layout } as LayerSpecification;
       }
       if (sl === "place" || sl === "water_name") {
         delete layout["icon-image"];
         Object.assign(paint, { "text-color": C.label, "text-halo-color": C.halo, "text-halo-width": 2.2, "text-halo-blur": 0 });
-        layout["text-field"] = nameExpr();
+        layout["text-field"] = nameExpr(lang);
         layout["text-font"] = ["Noto Sans Bold"];
         return { ...l, paint, layout } as LayerSpecification;
       }
@@ -117,18 +116,18 @@ function restyleLayer(layer: LayerSpecification): LayerSpecification | null {
   }
 }
 
-let cached: Promise<StyleSpecification> | null = null;
+let base: Promise<StyleSpecification> | null = null;
 
-export function gameStyle(): Promise<StyleSpecification> {
-  cached ??= fetch(STYLE_URL)
+/** The recoloured style, with place and street names in the app's language. */
+export function gameStyle(lang: string): Promise<StyleSpecification> {
+  base ??= fetch(STYLE_URL)
     .then((r) => r.json() as Promise<StyleSpecification>)
-    .then((style) => ({
-      ...style,
-      layers: style.layers.map(restyleLayer).filter((x): x is LayerSpecification => x !== null),
-    }))
     .catch((err) => {
-      cached = null;
+      base = null;
       throw err;
     });
-  return cached;
+  return base.then((style) => ({
+    ...style,
+    layers: style.layers.map((l) => restyleLayer(l, lang)).filter((x): x is LayerSpecification => x !== null),
+  }));
 }

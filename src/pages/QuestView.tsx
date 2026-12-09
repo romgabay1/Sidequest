@@ -1,34 +1,44 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type * as maplibregl from "maplibre-gl";
-import { Check, Copy, Navigation, Send } from "lucide-react";
+import { Bookmark, BookmarkCheck, Check, Copy, Navigation, Send } from "lucide-react";
 import { GameMap, MapMarker } from "../map/GameMap";
 import { PlayerBlip, QuestCard, QuestPin } from "../components/QuestCard";
 import { Banner } from "../components/Banner";
 import { HeartSolid } from "../components/icons";
-import { MODE, fetchQuest, sentQuests, setStatus, withLocalStatus } from "../lib/api";
-import { STATUS_LABEL, unpackQuest, type Quest } from "../lib/quest";
+import { LoginSheet } from "../components/Account";
+import { MODE, claimQuest, fetchQuest, sentQuests, setStatus, withLocalStatus } from "../lib/api";
+import { useAuth } from "../lib/auth";
+import { LangToggle, useLang } from "../i18n";
+import { unpackQuest, type Quest } from "../lib/quest";
 import { formatDistance, haversineMeters, navLinks, type LngLat } from "../lib/geo";
 
 type Load = { state: "loading" } | { state: "missing" } | { state: "ok"; quest: Quest };
+type Pad = { top: number; bottom: number; left: number; right: number };
 
 const WIDE = "(min-width: 900px)";
 
 export function QuestView({ id, code }: { id: string | null; code: string | null }) {
+  const { t, lang } = useLang();
+  const { user, ready } = useAuth();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [me, setMe] = useState<(LngLat & { heading: number | null }) | null>(null);
   const [banner, setBanner] = useState<"start" | "done" | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState(false);
+  const [login, setLogin] = useState(false);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const cardRef = useRef<HTMLElement | null>(null);
   const fitted = useRef(false);
+  const startShown = useRef(false);
+  const rtl = t.dir === "rtl";
 
   const quest = load.state === "ok" ? load.quest : null;
-  const isOwner = !!quest && sentQuests().some((s) => s.id === quest.id);
+  const isOwner = !!quest && (!!quest.isSender || sentQuests().some((s) => s.id === quest.id));
 
-  /* load the quest */
+  /* load the quest (again once we know who is looking, so the sender/receiver flags are right) */
   useEffect(() => {
+    if (id && !ready) return;
     let alive = true;
     (async () => {
       try {
@@ -37,8 +47,11 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
         if (!q) return setLoad({ state: "missing" });
         setLoad({ state: "ok", quest: q });
         document.title = `${q.title} · Side Quest`;
-        const owner = sentQuests().some((s) => s.id === q.id);
-        if (q.status === "active" && !owner) setBanner("start");
+        const owner = !!q.isSender || sentQuests().some((s) => s.id === q.id);
+        if (q.status === "active" && !owner && !startShown.current) {
+          startShown.current = true;
+          setBanner("start");
+        }
       } catch {
         if (alive) setLoad({ state: "missing" });
       }
@@ -46,19 +59,19 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
     return () => {
       alive = false;
     };
-  }, [id, code]);
+  }, [id, code, ready, user?.id]);
 
-  /* cloud mode: keep status fresh so both sides see Accepted / Completed */
+  /* cloud mode: keep status fresh so both sides see "on the way" / "done" */
   useEffect(() => {
     if (MODE !== "cloud" || !id || !quest || quest.status === "completed") return;
-    const t = setInterval(async () => {
+    const timer = setInterval(async () => {
       const q = await fetchQuest(id).catch(() => null);
       if (q && q.status !== quest.status) {
         setLoad({ state: "ok", quest: q });
         if (q.status === "completed") setBanner("done");
       }
     }, 12000);
-    return () => clearInterval(t);
+    return () => clearInterval(timer);
   }, [id, quest]);
 
   /* live position for the distance readout and the player blip */
@@ -72,15 +85,13 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
     return () => navigator.geolocation.clearWatch(w);
   }, [quest?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* frame the map so the pin clears the card */
-  const padding = useCallback((): { top: number; bottom: number; left: number; right: number } => {
+  /* frame the map so the pin clears the card (card sits beside the pin on wide screens) */
+  const padding = useCallback((): Pad => {
     const wide = matchMedia(WIDE).matches;
     const h = cardRef.current?.offsetHeight ?? 260;
-    // the pin stands ~70px above its point and the distance label hangs ~35px below it
-    return wide
-      ? { top: 160, bottom: 90, left: 90, right: 600 }
-      : { top: 160, bottom: h + 70, left: 50, right: 50 };
-  }, []);
+    if (!wide) return { top: 160, bottom: h + 70, left: 50, right: 50 };
+    return rtl ? { top: 160, bottom: 90, left: 600, right: 90 } : { top: 160, bottom: 90, left: 90, right: 600 };
+  }, [rtl]);
 
   const frame = useCallback(
     (animate: boolean) => {
@@ -127,11 +138,12 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
     const p = map.project([quest.lng, quest.lat]);
     const W = map.getContainer().clientWidth;
     const H = map.getContainer().clientHeight;
-    const x = Math.min(Math.max(p.x + 64, 16), W - card.offsetWidth - 16);
+    const want = rtl ? p.x - 64 - card.offsetWidth : p.x + 64;
+    const x = Math.min(Math.max(want, 16), W - card.offsetWidth - 16);
     const y = Math.min(Math.max(p.y - 40 - card.offsetHeight / 2, 76), H - card.offsetHeight - 16);
     card.style.left = `${x}px`;
     card.style.top = `${y}px`;
-  }, [quest]);
+  }, [quest, rtl]);
 
   const onMap = useCallback(
     (map: maplibregl.Map) => {
@@ -150,13 +162,15 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
     placeCard();
     addEventListener("resize", placeCard);
     return () => removeEventListener("resize", placeCard);
-  }, [placeCard, quest?.status]);
+  }, [placeCard, quest?.status, lang]);
 
   async function advance(next: "accepted" | "completed") {
     if (!quest) return;
     setBusy(true);
     setErr("");
     try {
+      // logged-in receivers keep the quest in their account as soon as they act on it
+      if (user && MODE === "cloud" && !quest.claimed && !quest.isSender) await claimQuest(quest.id).catch(() => null);
       const q = await setStatus(quest, next);
       setLoad({ state: "ok", quest: q });
       if (next === "completed") {
@@ -164,10 +178,17 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
         navigator.vibrate?.([30, 40, 60]);
       }
     } catch {
-      setErr("Couldn't update the quest. Try again.");
+      setErr(t.v.updateFailed);
     } finally {
       setBusy(false);
     }
+  }
+
+  async function save() {
+    if (!quest) return;
+    if (!user) return setLogin(true);
+    const q = await claimQuest(quest.id).catch(() => null);
+    if (q) setLoad({ state: "ok", quest: q });
   }
 
   async function copyLink() {
@@ -180,21 +201,22 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
     }
   }
 
-  if (load.state === "loading") return <div className="screen-msg">Loading quest…</div>;
+  if (load.state === "loading") return <div className="screen-msg">{t.v.loading}</div>;
   if (load.state === "missing" || !quest)
     return (
       <div className="screen-msg">
-        <h1>Quest not found</h1>
-        <p>The link may be cut off, or the quest was deleted.</p>
+        <h1>{t.v.notFound}</h1>
+        <p>{t.v.notFoundSub}</p>
         <a className="btn btn-pink" href={location.pathname}>
-          Make your own quest
+          {t.v.makeOwn}
         </a>
       </div>
     );
 
-  const dist = me ? formatDistance(haversineMeters(me, quest)) : undefined;
+  const dist = me ? formatDistance(haversineMeters(me, quest), t.units) : undefined;
   const links = navLinks(quest);
   const backLink = `${location.pathname}?from=${encodeURIComponent(quest.to)}&to=${encodeURIComponent(quest.from)}`;
+  const canSave = MODE === "cloud" && !!id && !isOwner;
 
   return (
     <div className="view">
@@ -217,24 +239,22 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
         <a className="hud-brand" href={location.pathname}>
           <HeartSolid size={14} /> Side Quest
         </a>
-        <span className={`hud-status s-${quest.status}`}>{STATUS_LABEL[quest.status]}</span>
+        <div className="hud-end">
+          <LangToggle className="hud-lang" />
+          <span className={`hud-status s-${quest.status}`}>{t.status[quest.status]}</span>
+        </div>
       </div>
 
-      <QuestCard
-        quest={quest}
-        isNew={quest.status === "active" && !isOwner}
-        distance={dist}
-        className="qcard-float"
-        ref={cardRef}
-      >
+      <QuestCard quest={quest} isNew={quest.status === "active" && !isOwner} distance={dist} className="qcard-float" ref={cardRef}>
         {isOwner ? (
           <div className="qcard-owner">
             <p>
-              Sent to <b dir="auto">{quest.to}</b>. {quest.status === "completed" ? "Quest complete." : MODE === "link" ? "Their progress shows on their phone." : "This updates live."}
+              <bdi>{t.v.sentTo(quest.to)}</bdi>{" "}
+              {quest.status === "completed" ? t.v.completedNote : MODE === "link" ? t.v.progressLink(quest.to) : t.v.progressLive}
             </p>
             <div className="qcard-actions">
               <button className="btn btn-ghost" onClick={copyLink}>
-                {copied ? <Check size={18} /> : <Copy size={18} />} {copied ? "Copied" : "Copy link"}
+                {copied ? <Check size={18} /> : <Copy size={18} />} {copied ? t.v.copied : t.v.copyLink}
               </button>
             </div>
           </div>
@@ -243,44 +263,55 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
             <div className="qcard-actions">
               {quest.status === "active" && (
                 <button className="btn btn-pink" disabled={busy} onClick={() => advance("accepted")}>
-                  Accept quest
+                  {t.v.accept}
                 </button>
               )}
               {quest.status === "accepted" && (
                 <button className="btn btn-pink" disabled={busy} onClick={() => advance("completed")}>
-                  <Check size={18} /> Quest done
+                  <Check size={18} /> {t.v.done}
                 </button>
               )}
               {quest.status === "completed" && (
                 <a className="btn btn-pink" href={backLink}>
-                  <Send size={17} /> Send one back
+                  <Send size={17} /> {t.v.sendBack}
                 </a>
               )}
             </div>
-            {quest.status !== "completed" && (
-              <div className="qcard-nav">
-                <Navigation size={15} aria-hidden />
-                <a href={links.waze} target="_blank" rel="noreferrer">Waze</a>
-                <a href={links.google} target="_blank" rel="noreferrer">Google Maps</a>
-                <a href={links.apple} target="_blank" rel="noreferrer">Apple Maps</a>
-              </div>
-            )}
+            <div className="qcard-nav">
+              {quest.status !== "completed" && (
+                <>
+                  <Navigation size={15} aria-label={t.v.navigate} />
+                  <a href={links.waze} target="_blank" rel="noreferrer">Waze</a>
+                  <a href={links.google} target="_blank" rel="noreferrer">Google Maps</a>
+                  <a href={links.apple} target="_blank" rel="noreferrer">Apple Maps</a>
+                </>
+              )}
+              {canSave &&
+                (quest.isReceiver ? (
+                  <span className="saved-note">
+                    <BookmarkCheck size={15} aria-hidden /> {t.v.savedToMine}
+                  </span>
+                ) : (
+                  <button className="link-btn save-btn" onClick={save}>
+                    <Bookmark size={15} aria-hidden /> {user ? t.v.saveToMine : t.v.loginToSave}
+                  </button>
+                ))}
+            </div>
             {err && <p className="form-err">{err}</p>}
           </>
         )}
       </QuestCard>
 
-      {banner === "start" && (
-        <Banner kicker={`From ${quest.from}`} title={quest.title} onDone={() => setBanner(null)} />
-      )}
+      {banner === "start" && <Banner kicker={t.v.bannerFrom(quest.from)} title={quest.title} onDone={() => setBanner(null)} />}
       {banner === "done" && (
         <Banner
-          kicker="Quest complete"
-          title={quest.reward ? `Reward: ${quest.reward}` : `+ ${quest.from} appreciates this`}
+          kicker={t.v.bannerDone}
+          title={quest.reward ? t.v.bannerReward(quest.reward) : t.v.bannerThanks(quest.from)}
           tone="done"
           onDone={() => setBanner(null)}
         />
       )}
+      {login && <LoginSheet onClose={() => setLogin(false)} returnTo={location.href.split("#")[0]} />}
     </div>
   );
 }

@@ -29,9 +29,18 @@ export interface Quest {
   createdAt: string;
   acceptedAt?: string;
   completedAt?: string;
+  /* filled by the server for the person asking */
+  isSender?: boolean;
+  isReceiver?: boolean;
+  claimed?: boolean;
+  direction?: "sent" | "received";
+  relation?: "partner" | "family" | "friend" | "roommate" | "other";
 }
 
-export type QuestDraft = Omit<Quest, "id" | "status" | "createdAt" | "acceptedAt" | "completedAt">;
+export type QuestDraft = Pick<
+  Quest,
+  "from" | "to" | "avatar" | "title" | "details" | "type" | "reward" | "lat" | "lng" | "place"
+>;
 
 export const QUEST_TYPES: QuestType[] = [
   "flowers",
@@ -47,39 +56,7 @@ export const QUEST_TYPES: QuestType[] = [
   "errand",
 ];
 
-export const TYPE_LABEL: Record<QuestType, string> = {
-  flowers: "Flowers",
-  coffee: "Coffee",
-  dessert: "Dessert",
-  dinner: "Dinner",
-  date: "Date night",
-  ride: "Ride",
-  groceries: "Groceries",
-  walk: "Walk",
-  laundry: "Laundry",
-  home: "Home",
-  errand: "Errand",
-};
-
-/** Quick-pick chips under the quest field: fill title, type and a details hint. */
-export const PRESETS: { label: string; title: string; type: QuestType; hint: string }[] = [
-  { label: "Flowers", title: "Buy flowers", type: "flowers", hint: "Surprise me. Not carnations." },
-  { label: "Coffee", title: "Bring me coffee", type: "coffee", hint: "Iced americano please. I'm so sleepy" },
-  { label: "Dessert", title: "Dessert run", type: "dessert", hint: "Something chocolate. You know the one." },
-  { label: "Dinner", title: "Pick up dinner", type: "dinner", hint: "Order is under my name." },
-  { label: "Date night", title: "Plan date night", type: "date", hint: "Somewhere new. Dress code: cute." },
-  { label: "Pick me up", title: "Pick me up", type: "ride", hint: "Outside in 10. Don't be late." },
-  { label: "Groceries", title: "Grab groceries", type: "groceries", hint: "Milk, eggs, and whatever looks good." },
-  { label: "Walk", title: "Go for a walk", type: "walk", hint: "Sunset walk, phones in pockets." },
-];
-
-export const REWARD_PRESETS = ["A kiss", "Massage", "I'll cook", "Movie pick", "Dishes on me"];
-
-export const STATUS_LABEL: Record<QuestStatus, string> = {
-  active: "Waiting",
-  accepted: "On the way",
-  completed: "Completed",
-};
+// labels, presets and statuses live in src/i18n/strings.ts (English + Hebrew)
 
 export const LIMITS = { name: 40, title: 80, details: 280, reward: 60, place: 120 };
 

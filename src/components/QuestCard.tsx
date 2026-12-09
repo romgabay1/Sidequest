@@ -1,10 +1,10 @@
 import type { ReactNode, Ref } from "react";
 import { Gift, MapPin } from "lucide-react";
-import { initial, type Quest } from "../lib/quest";
+import { initial, type Quest, type QuestType } from "../lib/quest";
 import { HeartSolid, TypeIcon } from "./icons";
-import type { QuestType } from "../lib/quest";
+import { useLang } from "../i18n";
 
-export function Avatar({ name, src, size = 44 }: { name: string; src?: string; size?: number }) {
+export function Avatar({ name, src, size = 44 }: { name: string; src?: string | null; size?: number }) {
   return (
     <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.48 }}>
       {src ? <img src={src} alt="" /> : initial(name)}
@@ -12,7 +12,7 @@ export function Avatar({ name, src, size = 44 }: { name: string; src?: string; s
   );
 }
 
-type CardQuest = Pick<Quest, "from" | "title" | "details" | "reward" | "place"> & { avatar?: string };
+type CardQuest = Pick<Quest, "from" | "title" | "details" | "reward" | "place"> & { avatar?: string | null };
 
 export function QuestCard({
   quest,
@@ -29,21 +29,20 @@ export function QuestCard({
   className?: string;
   ref?: Ref<HTMLElement>;
 }) {
+  const { t } = useLang();
   return (
     <article className={`qcard ${className ?? ""}`} ref={ref}>
-      {isNew && <span className="qcard-tag">New quest</span>}
+      {isNew && <span className="qcard-tag">{t.card.newTag}</span>}
       <header className="qcard-head">
         <Avatar name={quest.from || "?"} src={quest.avatar} />
         <h2 className="qcard-title" dir="auto">
-          {quest.title || "Name your quest"}
+          {quest.title || t.card.untitled}
         </h2>
       </header>
       <p className="qcard-appr">
         <span className="qcard-plus">+</span>
         <HeartSolid size={15} />
-        <span>
-          <bdi>{quest.from || "You"}</bdi> will appreciate this
-        </span>
+        <span>{t.card.appreciate("⁨" + (quest.from || t.card.someone) + "⁩")}</span>
       </p>
       {quest.details && (
         <p className="qcard-details" dir="auto">
@@ -52,14 +51,14 @@ export function QuestCard({
       )}
       {quest.reward && (
         <p className="qcard-reward">
-          <Gift size={15} aria-hidden /> Reward
+          <Gift size={15} aria-hidden /> {t.card.reward}
           <b dir="auto">{quest.reward}</b>
         </p>
       )}
       {(quest.place || distance) && (
         <footer className="qcard-place">
           <MapPin size={15} aria-hidden />
-          <span dir="auto">{quest.place || "Dropped pin"}</span>
+          <span dir="auto">{quest.place || t.card.droppedPin}</span>
           {distance && <span className="qcard-dist">{distance}</span>}
         </footer>
       )}

@@ -1,17 +1,23 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { newId, packQuest, type Quest, type QuestDraft, type QuestStatus } from "./quest";
+import type { Relation } from "../i18n";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY) as
   | string
   | undefined;
 
-const sb: SupabaseClient | null = url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
+export const sb: SupabaseClient | null =
+  url && key
+    ? createClient(url, key, {
+        auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      })
+    : null;
 
-/** "cloud" = quests live in Supabase and status syncs both ways. "link" = quest is packed into the URL. */
+/** "cloud" = quests live in Supabase (accounts, sync). "link" = quest is packed into the URL, no backend. */
 export const MODE: "cloud" | "link" = sb ? "cloud" : "link";
 
-/* ---------- local bookkeeping (both modes) ---------- */
+/* ---------- local bookkeeping (guests) ---------- */
 
 export interface SentQuest {
   id: string;
@@ -57,23 +63,26 @@ function saveLocalStatus(id: string, s: LocalStatus) {
   writeJSON(STATUS_KEY, { ...readJSON<Record<string, LocalStatus>>(STATUS_KEY, {}), [id]: s });
 }
 
-export interface Profile { from: string; to: string; avatar?: string }
-export const loadProfile = () => readJSON<Profile>(PROFILE_KEY, { from: "", to: "" });
-export const saveProfile = (p: Profile) => writeJSON(PROFILE_KEY, p);
+export interface GuestProfile { from: string; to: string; avatar?: string }
+export const loadGuest = () => readJSON<GuestProfile>(PROFILE_KEY, { from: "", to: "" });
+export const saveGuest = (p: GuestProfile) => writeJSON(PROFILE_KEY, p);
 
 /* ---------- links ---------- */
 
 const base = () => `${location.origin}${location.pathname}`;
 export const cloudLink = (id: string) => `${base()}?q=${encodeURIComponent(id)}`;
 
-/* ---------- create / read / update ---------- */
+/* ---------- quests ---------- */
 
-export async function createQuest(d: QuestDraft): Promise<{ quest: Quest; link: string; ownerToken?: string }> {
+export async function createQuest(
+  d: QuestDraft,
+  personId?: string,
+): Promise<{ quest: Quest; link: string; ownerToken?: string }> {
   if (sb) {
-    const { data, error } = await sb.rpc("create_quest", { p: d });
+    const { data, error } = await sb.rpc("create_quest", { p: { ...d, person_id: personId ?? null } });
     if (error) throw new Error(error.message);
     const res = data as { id: string; owner_token: string; created_at: string };
-    const quest: Quest = { ...d, id: res.id, status: "active", createdAt: res.created_at };
+    const quest: Quest = { ...d, id: res.id, status: "active", createdAt: res.created_at, isSender: true };
     return { quest, link: cloudLink(res.id), ownerToken: res.owner_token };
   }
   const quest: Quest = { ...d, id: newId(10), status: "active", createdAt: new Date().toISOString() };
@@ -85,17 +94,20 @@ export async function createQuest(d: QuestDraft): Promise<{ quest: Quest; link: 
   return { quest, link: `${base()}#quest=${code}` };
 }
 
-type Row = {
-  id: string; from_name: string; to_name: string; avatar: string | null; title: string; details: string;
+export type Row = {
+  id: string; from_name: string; to_name: string; avatar?: string | null; title: string; details: string;
   type: Quest["type"]; reward: string; lat: number; lng: number; place: string; status: QuestStatus;
   created_at: string; accepted_at: string | null; completed_at: string | null;
+  is_sender?: boolean; is_receiver?: boolean; claimed?: boolean;
+  direction?: "sent" | "received"; relation?: Relation | null;
 };
 
-const fromRow = (r: Row): Quest => ({
+export const fromRow = (r: Row): Quest => ({
   id: r.id, from: r.from_name, to: r.to_name, avatar: r.avatar ?? undefined, title: r.title,
   details: r.details, type: r.type, reward: r.reward, lat: r.lat, lng: r.lng, place: r.place,
   status: r.status, createdAt: r.created_at, acceptedAt: r.accepted_at ?? undefined,
-  completedAt: r.completed_at ?? undefined,
+  completedAt: r.completed_at ?? undefined, isSender: r.is_sender, isReceiver: r.is_receiver,
+  claimed: r.claimed, direction: r.direction, relation: r.relation ?? undefined,
 });
 
 export async function fetchQuest(id: string): Promise<Quest | null> {
@@ -127,15 +139,36 @@ export async function setStatus(q: Quest, status: QuestStatus): Promise<Quest> {
   return { ...q, ...next };
 }
 
-export async function deleteQuest(s: SentQuest) {
-  if (sb && s.ownerToken) {
-    const { error } = await sb.rpc("delete_quest", { quest_id: s.id, token: s.ownerToken });
-    if (error) throw new Error(error.message);
-  }
-  forgetSent(s.id);
+export async function claimQuest(id: string): Promise<Quest | null> {
+  if (!sb) return null;
+  const { data, error } = await sb.rpc("claim_quest", { quest_id: id });
+  if (error) throw new Error(error.message);
+  return data ? fromRow(data as Row) : null;
 }
 
-/** Refresh statuses of quests this phone sent (cloud mode only). */
+export async function unclaimQuest(id: string) {
+  if (!sb) return;
+  const { error } = await sb.rpc("unclaim_quest", { quest_id: id });
+  if (error) throw new Error(error.message);
+}
+
+/** Everything a logged-in user sent or saved. */
+export async function myQuests(): Promise<Quest[]> {
+  if (!sb) return [];
+  const { data, error } = await sb.rpc("my_quests");
+  if (error) throw new Error(error.message);
+  return (data as Row[]).map(fromRow);
+}
+
+export async function deleteQuest(id: string, ownerToken?: string) {
+  if (sb) {
+    const { error } = await sb.rpc("delete_quest", { quest_id: id, token: ownerToken ?? null });
+    if (error) throw new Error(error.message);
+  }
+  forgetSent(id);
+}
+
+/** Refresh statuses of quests a guest sent from this phone (cloud mode only). */
 export async function refreshSent(): Promise<SentQuest[]> {
   const list = sentQuests();
   if (!sb || !list.length) return list;

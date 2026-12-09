@@ -5,6 +5,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { gameStyle } from "./style";
 import type { LngLat } from "../lib/geo";
+import { useLang } from "../i18n";
 
 // MapLibre 6 looks for its worker next to its own file, which a bundler moves; point at the copied asset
 maplibregl.setWorkerUrl(workerUrl);
@@ -27,11 +28,13 @@ export function GameMap({ center, zoom = 15, cooperative, onClick, onMap, childr
   clickRef.current = onClick;
   const onMapRef = useRef(onMap);
   onMapRef.current = onMap;
+  const { lang } = useLang();
+  const firstLang = useRef(lang);
 
   useEffect(() => {
     let m: maplibregl.Map | null = null;
     let cancelled = false;
-    gameStyle()
+    gameStyle(firstLang.current)
       .then((style) => {
         if (cancelled || !ref.current) return;
         m = new maplibregl.Map({
@@ -66,10 +69,19 @@ export function GameMap({ center, zoom = 15, cooperative, onClick, onMap, childr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // switching language swaps label text only; HTML markers stay put
+  useEffect(() => {
+    if (!map || lang === firstLang.current) return;
+    firstLang.current = lang;
+    gameStyle(lang)
+      .then((style) => map.setStyle(style, { diff: true }))
+      .catch(() => {});
+  }, [lang, map]);
+
   return (
     <div className={`map-wrap ${className ?? ""}`}>
       <div ref={ref} className="map" />
-      {failed && <div className="map-fail">The map didn't load. Check your connection and refresh.</div>}
+      {failed && <div className="map-fail">{lang === "he" ? "המפה לא נטענה. כדאי לבדוק את החיבור ולרענן." : "The map didn't load. Check your connection and refresh."}</div>}
       {map && children?.(map)}
     </div>
   );

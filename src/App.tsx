@@ -1,14 +1,19 @@
 import { useEffect, useState } from "react";
 import { Creator } from "./pages/Creator";
 import { QuestView } from "./pages/QuestView";
+import { Legal } from "./pages/Legal";
+import { LangProvider } from "./i18n";
+import { AuthProvider } from "./lib/auth";
 
 function readRoute() {
-  const id = new URLSearchParams(location.search).get("q");
+  const params = new URLSearchParams(location.search);
+  const id = params.get("q");
   const code = location.hash.startsWith("#quest=") ? location.hash.slice(7) : null;
-  return { id, code };
+  const page = params.get("page");
+  return { id, code, page };
 }
 
-export default function App() {
+function Routes() {
   const [route, setRoute] = useState(readRoute);
 
   useEffect(() => {
@@ -21,6 +26,17 @@ export default function App() {
     };
   }, []);
 
+  if (route.page === "legal") return <Legal />;
   if (route.id || route.code) return <QuestView key={route.id ?? route.code} id={route.id} code={route.code} />;
   return <Creator />;
+}
+
+export default function App() {
+  return (
+    <LangProvider>
+      <AuthProvider>
+        <Routes />
+      </AuthProvider>
+    </LangProvider>
+  );
 }
