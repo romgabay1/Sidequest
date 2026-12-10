@@ -1,7 +1,7 @@
 {
   "name": "Side Quest",
   "short_name": "Side Quest",
-  "description": "Turn errands into missions on a game-style map. · משימות קטנות, במפה, למי שאוהבים.",
+  "description": "Turn errands into missions on a game-style map. · משימות קטנות על המפה, למי שאוהבים.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

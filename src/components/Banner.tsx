@@ -8,6 +8,7 @@ export function Banner({
   hold,
   hint,
   sub,
+  dir = "auto",
   onDone,
 }: {
   kicker: string;
@@ -17,6 +18,8 @@ export function Banner({
   hold?: boolean;
   hint?: string;
   sub?: string;
+  /** direction of the title: "auto" for text people wrote, the UI direction for app text */
+  dir?: "auto" | "ltr" | "rtl";
   onDone: () => void;
 }) {
   const done = useRef(onDone);
@@ -30,8 +33,8 @@ export function Banner({
   return (
     <div className={`banner banner-${tone}`} role="status" onClick={onDone}>
       <div className="banner-band">
-        <p className="banner-kicker" dir="auto">{kicker}</p>
-        <p className="banner-title" dir="auto">{title}</p>
+        <p className="banner-kicker">{kicker}</p>
+        <p className="banner-title" dir={dir}>{title}</p>
         {sub && <p className="banner-sub">{sub}</p>}
         {hint && <p className="banner-hint">{hint}</p>}
       </div>

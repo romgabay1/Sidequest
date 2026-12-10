@@ -2,7 +2,7 @@ import { HeartSolid } from "../components/icons";
 import { LangToggle, useLang } from "../i18n";
 
 const ISSUES = "https://github.com/romgabay1/Sidequest/issues";
-const UPDATED = { en: "9 December 2026", he: "9 בדצמבר 2026" };
+const UPDATED = { en: "10 December 2026", he: "10 בדצמבר 2026" };
 
 type Section = { id: string; title: string; body: (string | string[])[] };
 
@@ -23,7 +23,7 @@ const EN: Section[] = [
       "What is stored, and only to make the app work:",
       [
         "With a Google login: your name and email from Google, the display name and optional photo you set, and the people you add (a name and a relation).",
-        "For each quest: the names on it, its title, details, reward, map pin, place name, status and times.",
+        "For each quest: the names on it, the sender's photo if they added one, its title, details, reward, map pin, place name, time limit, status, the receiver's \"Not now\" reply, and times.",
         "Without an account: the same quest data. Your list of sent quests stays only on your phone.",
       ],
       "Location: when you open a quest, your position is used on your phone to show the distance and your arrow on the map. It is never sent to us or saved. When you tap \"Use my location\", that spot becomes the quest's pin.",
@@ -55,9 +55,9 @@ const HE: Section[] = [
     id: "trademarks",
     title: "אין קשר ל־Rockstar Games",
     body: [
-      "Side Quest הוא פרויקט עצמאי. אין לו קשר ל־⁦Rockstar Games, Inc.⁩ או ל־⁦Take-Two Interactive Software, Inc.⁩, והן לא אישרו, מימנו או תומכות בו.",
+      "Side Quest הוא פרויקט עצמאי, בלי שום קשר ל־⁦Rockstar Games, Inc.⁩ או ל־⁦Take-Two Interactive Software, Inc.⁩. שתי החברות לא אישרו אותו ולא נתנו לו חסות.",
       "Grand Theft Auto ו־GTA הם סימנים מסחריים של ⁦Take-Two Interactive Software, Inc.⁩ כל אזכור שלהם נועד רק לתאר את סגנון משחקי העולם הפתוח שנתן השראה לאפליקציה.",
-      "האפליקציה לא משתמשת באף יצירה, לוגו, גופן, מוזיקה, מפה, דמות או נכס של Rockstar או של Take-Two. העיצוב, צבעי המפה, האייקונים והטקסטים נוצרו במיוחד בשבילה.",
+      "האפליקציה לא משתמשת בגרפיקה, לוגואים, גופנים, מוזיקה, מפות, דמויות או כל תוכן אחר של Rockstar או של Take-Two. העיצוב, צבעי המפה, האייקונים והטקסטים נוצרו במיוחד בשבילה.",
     ],
   },
   {
@@ -66,22 +66,22 @@ const HE: Section[] = [
     body: [
       "מה נשמר, ורק כדי שהאפליקציה תעבוד:",
       [
-        "בהתחברות עם Google: השם והמייל מ־Google, שם התצוגה ותמונה אם מוסיפים, והקרובים שמוסיפים (שם וסוג הקשר).",
-        "בכל משימה: השמות שעליה, הכותרת, הפרטים, הפרס, הסיכה במפה, שם המקום, הסטטוס והזמנים.",
-        "בלי חשבון: אותם פרטי משימה. רשימת המשימות שנשלחו נשמרת רק בטלפון.",
+        "בהתחברות עם Google: השם והמייל מ־Google, שם התצוגה, תמונת פרופיל (לא חובה) והאנשים שהוספת (שם וסוג הקשר).",
+        "בכל משימה: השמות שעליה, תמונת הפרופיל של מי ששלח (אם יש), הכותרת, הפרטים, הפרס, הסיכה במפה, שם המקום, הזמן למשימה, הסטטוס, התשובה של המקבל ב\"לא עכשיו\" והזמנים.",
+        "בלי חשבון: אותם פרטי משימה. רשימת המשימות ששלחת נשמרת רק במכשיר שלך.",
       ],
-      "מיקום: כשפותחים משימה, המיקום משמש בטלפון בלבד כדי להראות את המרחק ואת החץ על המפה. הוא לא נשלח אלינו ולא נשמר. לחיצה על \"להשתמש במיקום שלי\" הופכת את המקום הזה לסיכה של המשימה.",
-      "מי עוד רואה מה: כל מי שיש לו קישור למשימה יכול לראות אותה, ולכן כדאי לשלוח קישור רק למי שהמשימה בשבילו. אריחי המפה מגיעים מ־OpenFreeMap והחיפוש מ־Photon (נתוני OpenStreetMap), והם מקבלים את כתובת ה־IP ואת טקסט החיפוש כמו כל אתר. ההתחברות עוברת דרך Google ו־Supabase. הנתונים נשמרים ב־Supabase באיחוד האירופי (פרנקפורט). האתר מתארח ב־GitHub Pages.",
+      "מיקום: כשפותחים משימה, המיקום משמש רק במכשיר שלך כדי להראות את המרחק ואת החץ על המפה. הוא לא נשלח אלינו ולא נשמר. כשלוחצים על \"להשתמש במיקום שלי\", המיקום הנוכחי הופך לסיכה של המשימה.",
+      "מי עוד רואה מה: כל מי שיש לו קישור למשימה יכול לראות אותה, ולכן כדאי לשלוח קישור רק למי שהמשימה בשבילו. אריחי המפה מגיעים מ־OpenFreeMap והחיפוש מ־Photon (נתוני OpenStreetMap). השירותים האלה מקבלים את כתובת ה־IP ואת מה שמחפשים, כמו כל אתר. ההתחברות עוברת דרך Google ו־Supabase. הנתונים נשמרים ב־Supabase באיחוד האירופי (פרנקפורט). האתר מתארח ב־GitHub Pages.",
       "בלי פרסומות, בלי מעקב ובלי מכירת מידע.",
-      "מחיקה: אפשר למחוק כל משימה ששלחת. \"למחוק את החשבון\" מוחק מיד את הפרופיל, את הקרובים ואת המשימות ששלחת.",
+      "מחיקה: אפשר למחוק כל משימה ששלחת. כשמוחקים את החשבון, נמחקים מיד הפרופיל, האנשים שהוספת והמשימות ששלחת.",
     ],
   },
   {
     id: "terms",
     title: "תנאי שימוש",
     body: [
-      "Side Quest היא אפליקציה חינמית בשביל הכיף, בין אנשים שמכירים זה את זה. משתמשים בה בנחמדות: בלי משימות מסוכנות, לא חוקיות או לא רצויות, ובלי שום דבר שמסכן מישהו בכביש. נוהגים בזהירות; קישורי הניווט פותחים את אפליקציית המפות שבטלפון.",
-      "האפליקציה ניתנת כמו שהיא, בלי אחריות. ייתכן שנשנה אותה או נפסיק אותה בכל זמן.",
+      "Side Quest היא אפליקציה חינמית בשביל הכיף, בין אנשים שמכירים זה את זה. משתמשים בה בכבוד: בלי משימות מסוכנות, לא חוקיות או כאלה שמישהו לא רוצה לקבל, ובלי שום דבר שמסכן מישהו בכביש. נוהגים בזהירות. קישורי הניווט פותחים את אפליקציית המפות שבטלפון.",
+      "האפליקציה מוצעת כמות שהיא (AS IS), בלי אחריות. אנחנו יכולים לשנות אותה או להפסיק אותה בכל עת.",
     ],
   },
   {

@@ -125,7 +125,7 @@ export function AccountSheet({ onClose, onLegal }: { onClose: () => void; onLega
       setSaved(true);
       setTimeout(() => setSaved(false), 1500);
     } catch {
-      setErr(t.v.updateFailed);
+      setErr(t.a.saveFailed);
     }
   }
 
@@ -212,7 +212,7 @@ export function AccountSheet({ onClose, onLegal }: { onClose: () => void; onLega
                 <button className="btn btn-ghost" onClick={() => setConfirmDel(false)}>
                   {t.cancel}
                 </button>
-                <button className="btn btn-danger" onClick={() => deleteAccount().catch(() => setErr(t.v.updateFailed))}>
+                <button className="btn btn-danger" onClick={() => deleteAccount().catch(() => setErr(t.a.deleteFailed))}>
                   {t.a.deleteYes}
                 </button>
               </div>

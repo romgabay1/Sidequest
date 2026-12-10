@@ -371,7 +371,7 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
         />
       )}
       {banner === "timeup" && (
-        <Banner kicker={quest.title} title={t.v.bannerTimeUp} sub={t.v.bannerTimeUpSub} tone="fail" onDone={() => setBanner(null)} />
+        <Banner kicker={quest.title} title={t.v.bannerTimeUp} sub={t.v.bannerTimeUpSub} tone="fail" dir={t.dir} onDone={() => setBanner(null)} />
       )}
       {declining && <DeclineSheet quest={quest} onSend={decline} onClose={() => setDeclining(false)} />}
       {banner === "done" && (
@@ -379,6 +379,7 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
           kicker={t.v.bannerDone}
           title={quest.reward ? t.v.bannerReward(quest.reward) : t.v.bannerThanks(quest.from)}
           tone="done"
+          dir={t.dir}
           onDone={() => setBanner(null)}
         />
       )}

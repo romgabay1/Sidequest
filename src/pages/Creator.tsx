@@ -96,7 +96,7 @@ export function Creator() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (missing) return setErr(t.c.missing[missing]);
+    if (missing) return setErr(missing === "to" && user ? t.c.missing.toPick : t.c.missing[missing]);
     setBusy(true);
     setErr("");
     if (!user) saveGuest({ from: from.trim(), to: to.trim(), avatar });
