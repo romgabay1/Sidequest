@@ -1,5 +1,5 @@
-import type { ReactNode, Ref } from "react";
-import { Gift, MapPin } from "lucide-react";
+import { useEffect, useState, type ReactNode, type Ref } from "react";
+import { Gift, MapPin, Timer } from "lucide-react";
 import { initial, type Quest, type QuestType } from "../lib/quest";
 import { HeartSolid, TypeIcon } from "./icons";
 import { useLang } from "../i18n";
@@ -12,7 +12,11 @@ export function Avatar({ name, src, size = 44 }: { name: string; src?: string | 
   );
 }
 
-type CardQuest = Pick<Quest, "from" | "title" | "details" | "reward" | "place"> & { avatar?: string | null };
+type CardQuest = Pick<Quest, "from" | "title" | "details" | "reward" | "place"> & {
+  avatar?: string | null;
+  dueAt?: string;
+  status?: Quest["status"];
+};
 
 export function QuestCard({
   quest,
@@ -55,6 +59,7 @@ export function QuestCard({
           <b dir="auto">{quest.reward}</b>
         </p>
       )}
+      {quest.dueAt && quest.status !== "completed" && <Countdown dueAt={quest.dueAt} />}
       {(quest.place || distance) && (
         <footer className="qcard-place">
           <MapPin size={15} aria-hidden />
@@ -91,5 +96,34 @@ export function PlayerBlip({ heading }: { heading?: number | null }) {
         <path d="M12 2l8 19-8-4.5L4 21z" fill="#fff" stroke="#22243a" strokeWidth="1.6" strokeLinejoin="round" />
       </svg>
     </div>
+  );
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Live mission timer: H:MM:SS, red in the last 5 minutes, "time's up" after. */
+export function Countdown({ dueAt }: { dueAt: string }) {
+  const { t } = useLang();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const left = Math.max(0, Math.floor((Date.parse(dueAt) - now) / 1000));
+  const over = left === 0;
+  const h = Math.floor(left / 3600);
+  const text = `${h}:${pad(Math.floor((left % 3600) / 60))}:${pad(left % 60)}`;
+  return (
+    <p className={`qcard-timer ${over ? "is-over" : left < 300 ? "is-low" : ""}`} role="timer">
+      <Timer size={16} aria-hidden />
+      {over ? (
+        <span>{t.card.timeUp}</span>
+      ) : (
+        <>
+          <span>{t.card.time}</span>
+          <bdi dir="ltr" className="qcard-clock">{text}</bdi>
+        </>
+      )}
+    </p>
   );
 }

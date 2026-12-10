@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { STRINGS, type Lang, type Strings } from "./strings";
 
-export { pre, RELATIONS, type Lang, type Relation, type Strings } from "./strings";
+export { pre, RELATIONS, TIMERS, type Lang, type Relation, type Strings, type TimerKey } from "./strings";
 
 const KEY = "sq.lang.v1";
 

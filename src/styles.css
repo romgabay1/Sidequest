@@ -291,3 +291,32 @@ html[lang=he] .legal-body h2 { font-size: 34px; }
 .legal-body a:not(.btn) { color: var(--pink); }
 .legal-body > .btn { margin-top: 36px; }
 .scroll { overflow-x: auto; }
+
+/* ---------- mission timer ---------- */
+.qcard-timer { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; padding: 8px 12px 7px; background: rgba(0,0,0,.22); border-inline-start: 3px solid #f3d36b; font: 800 18px/1 var(--display); text-transform: uppercase; letter-spacing: .05em; color: #f3d36b; width: fit-content; }
+.qcard-clock { font-size: 24px; font-variant-numeric: tabular-nums; color: #fff; letter-spacing: .02em; }
+.qcard-timer.is-low { border-color: #ff6b81; color: #ff6b81; }
+.qcard-timer.is-low .qcard-clock { color: #ff9aaa; animation: blink 1s steps(2, start) infinite; }
+.qcard-timer.is-over { border-color: #ff6b81; color: #ff6b81; }
+html[lang=he] .qcard-timer { font-size: 22px; }
+@keyframes blink { to { opacity: .45; } }
+
+/* ---------- not now ---------- */
+.btn-narrow { flex: 0 0 auto !important; }
+.qcard-declined { flex-basis: 100%; margin: 0 0 4px; padding: 10px 12px; background: rgba(154,160,198,.14); border-inline-start: 3px solid #9aa0c6; color: var(--ink); font-size: 15px; }
+.qcard-owner .qcard-declined { margin-top: 12px; }
+.s-declined { background: #9aa0c6; color: var(--navy-2); }
+.sent-reply { font-size: 13px; color: var(--ink-2); font-style: italic; }
+.decline-note { margin-top: 12px; min-height: 64px; }
+
+/* ---------- banners ---------- */
+.banner-sub { margin: 10px 0 0; font: 500 18px/1.4 var(--body); color: var(--ink-2); }
+.banner-hint { margin: 16px 0 0; font: 700 16px/1 var(--display); text-transform: uppercase; letter-spacing: .14em; color: var(--pink); animation: pulse 1.4s ease-in-out infinite; }
+html[lang=he] .banner-hint { font-size: 20px; }
+@keyframes pulse { 50% { opacity: .4; } }
+.banner-fail .banner-kicker { color: var(--ink-2); }
+.banner-fail .banner-title { color: #ff6b81; text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+
+/* ---------- hud sound toggle ---------- */
+.hud-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; background: var(--navy); color: var(--ink); border: 0; border-radius: 2px; cursor: pointer; box-shadow: 0 6px 16px rgba(10,10,25,.25); }
+.hud-icon[aria-pressed=true] { color: var(--ink-3); }

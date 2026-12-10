@@ -18,6 +18,7 @@ type Item = {
   type?: QuestType;
   relation?: string;
   reward?: string;
+  reply?: string;
   when: string;
   link: string;
   ownerToken?: string;
@@ -42,7 +43,7 @@ export function QuestsDrawer({ onClose, onLogin }: { onClose: () => void; onLogi
               list.map((q) => ({
                 id: q.id, title: q.title, direction: q.direction ?? "sent", status: q.status, type: q.type,
                 who: q.direction === "received" ? q.from : q.to, relation: q.relation ? t.rel[q.relation] : undefined,
-                reward: q.reward, when: q.completedAt ?? q.createdAt, link: cloudLink(q.id),
+                reward: q.reward, reply: q.reply, when: q.completedAt ?? q.createdAt, link: cloudLink(q.id),
               })),
             );
         } else {
@@ -130,6 +131,11 @@ export function QuestsDrawer({ onClose, onLogin }: { onClose: () => void; onLogi
                     <bdi>{i.direction === "sent" ? t.q.to(i.who) : t.q.from(i.who)}</bdi>
                     {i.relation && ` · ${i.relation}`} · {fmt(i.when)}
                   </span>
+                  {i.status === "declined" && i.reply && (
+                    <span className="sent-reply">
+                      “<bdi>{i.reply}</bdi>”
+                    </span>
+                  )}
                   {tab === "past" && i.reward && (
                     <span className="sent-reward">
                       {t.card.reward}: <bdi>{i.reward}</bdi>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type * as maplibregl from "maplibre-gl";
-import { Inbox, LocateFixed, Plus, Search, X } from "lucide-react";
+import { Inbox, LocateFixed, Plus, Search, Timer, X } from "lucide-react";
 import { GameMap, MapMarker } from "../map/GameMap";
 import { Avatar, QuestPin } from "../components/QuestCard";
 import { TypeIcon } from "../components/icons";
@@ -9,7 +9,7 @@ import { QuestsDrawer } from "../components/QuestsDrawer";
 import { AccountSheet, AddPerson, LoginSheet } from "../components/Account";
 import { MODE, createQuest, loadGuest, rememberSent, saveGuest, sentQuests } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { LangToggle, useLang } from "../i18n";
+import { LangToggle, TIMERS, useLang, type TimerKey } from "../i18n";
 import { LIMITS, QUEST_TYPES, shrinkPhoto, type Quest, type QuestType } from "../lib/quest";
 import { DEFAULT_CENTER, locateOnce, reverseGeocode, searchPlaces, type LngLat, type Place } from "../lib/geo";
 
@@ -30,6 +30,7 @@ export function Creator() {
   const [hintIdx, setHintIdx] = useState<number | null>(null);
   const [type, setType] = useState<QuestType>("flowers");
   const [reward, setReward] = useState("");
+  const [timer, setTimer] = useState<TimerKey>("none");
   const [pin, setPin] = useState<LngLat | null>(null);
   const [place, setPlace] = useState("");
   const [busy, setBusy] = useState(false);
@@ -104,6 +105,7 @@ export function Creator() {
         {
           from: senderName, to: toName, avatar: user ? profile?.avatar ?? undefined : avatar, title: title.trim(),
           details: details.trim(), type, reward: reward.trim(), lat: pin!.lat, lng: pin!.lng, place: place.trim(),
+          dueAt: deadline(timer),
         },
         user ? person?.id : undefined,
       );
@@ -122,6 +124,7 @@ export function Creator() {
     setDetails("");
     setHintIdx(null);
     setReward("");
+    setTimer("none");
     setPin(null);
     setPlace("");
   }
@@ -285,6 +288,17 @@ export function Creator() {
         </div>
 
         <div className="field">
+          <span className="label">{t.c.timer}</span>
+          <div className="chips" role="radiogroup" aria-label={t.c.timer}>
+            {TIMERS.map((k) => (
+              <button type="button" key={k} role="radio" aria-checked={timer === k} className={`chip ${timer === k ? "on" : ""}`} onClick={() => setTimer(k)}>
+                {k !== "none" && <Timer size={15} aria-hidden />} {t.c.timers[k]}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="field">
           <span className="label">{t.c.location}</span>
           <PlaceSearch
             near={() => {
@@ -344,6 +358,19 @@ export function Creator() {
       {sheet === "account" && <AccountSheet onClose={() => setSheet(null)} onLegal={() => (location.href = "?page=legal")} />}
     </div>
   );
+}
+
+/** Turn a timer choice into an absolute deadline at the moment of sending. */
+function deadline(k: TimerKey): string | undefined {
+  const now = Date.now();
+  if (k === "none") return undefined;
+  if (k === "m30") return new Date(now + 30 * 60e3).toISOString();
+  if (k === "h1") return new Date(now + 60 * 60e3).toISOString();
+  if (k === "h2") return new Date(now + 120 * 60e3).toISOString();
+  const end = new Date();
+  end.setHours(23, 59, 0, 0);
+  if (end.getTime() - now < 20 * 60e3) end.setDate(end.getDate() + 1); // too late tonight: end of tomorrow
+  return end.toISOString();
 }
 
 function PlaceSearch({ near, onPick }: { near: () => LngLat | undefined; onPick: (p: Place) => void }) {

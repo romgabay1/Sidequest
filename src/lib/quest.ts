@@ -11,7 +11,7 @@ export type QuestType =
   | "home"
   | "errand";
 
-export type QuestStatus = "active" | "accepted" | "completed";
+export type QuestStatus = "active" | "accepted" | "completed" | "declined";
 
 export interface Quest {
   id: string;
@@ -29,6 +29,10 @@ export interface Quest {
   createdAt: string;
   acceptedAt?: string;
   completedAt?: string;
+  /** optional deadline (mission timer) */
+  dueAt?: string;
+  /** the receiver's note when they pass ("Not now") */
+  reply?: string;
   /* filled by the server for the person asking */
   isSender?: boolean;
   isReceiver?: boolean;
@@ -39,7 +43,7 @@ export interface Quest {
 
 export type QuestDraft = Pick<
   Quest,
-  "from" | "to" | "avatar" | "title" | "details" | "type" | "reward" | "lat" | "lng" | "place"
+  "from" | "to" | "avatar" | "title" | "details" | "type" | "reward" | "lat" | "lng" | "place" | "dueAt"
 >;
 
 export const QUEST_TYPES: QuestType[] = [
@@ -75,7 +79,7 @@ export function initial(name: string): string {
 
 type Packed = {
   i: string; f: string; t: string; a?: string; ti: string; d: string;
-  ty: QuestType; r: string; la: number; ln: number; p: string; c: string;
+  ty: QuestType; r: string; la: number; ln: number; p: string; c: string; du?: string;
 };
 
 const toB64Url = (bytes: Uint8Array) => {
@@ -100,6 +104,7 @@ export async function packQuest(q: Quest): Promise<string> {
     la: Math.round(q.lat * 1e5) / 1e5, ln: Math.round(q.lng * 1e5) / 1e5, p: q.place, c: q.createdAt,
   };
   if (q.avatar) p.a = q.avatar;
+  if (q.dueAt) p.du = q.dueAt;
   const json = new TextEncoder().encode(JSON.stringify(p));
   if (typeof CompressionStream !== "undefined") {
     return "z" + toB64Url(await pipe(json, new CompressionStream("deflate-raw")));
@@ -119,6 +124,7 @@ export async function unpackQuest(code: string): Promise<Quest> {
     type: QUEST_TYPES.includes(p.ty) ? p.ty : "errand",
     reward: String(p.r ?? ""), lat: p.la, lng: p.ln, place: String(p.p ?? ""),
     status: "active", createdAt: String(p.c ?? new Date().toISOString()),
+    dueAt: typeof p.du === "string" && !Number.isNaN(Date.parse(p.du)) ? p.du : undefined,
   };
 }
 

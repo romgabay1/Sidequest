@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type * as maplibregl from "maplibre-gl";
-import { Bookmark, BookmarkCheck, Check, Copy, Navigation, Send } from "lucide-react";
+import { Bookmark, BookmarkCheck, Check, Copy, Navigation, Send, Volume2, VolumeX } from "lucide-react";
 import { GameMap, MapMarker } from "../map/GameMap";
 import { PlayerBlip, QuestCard, QuestPin } from "../components/QuestCard";
 import { Banner } from "../components/Banner";
 import { HeartSolid } from "../components/icons";
 import { LoginSheet } from "../components/Account";
+import { DeclineSheet } from "../components/DeclineSheet";
+import { isMuted, setMuted, sfx } from "../lib/sfx";
 import { MODE, claimQuest, fetchQuest, sentQuests, setStatus, withLocalStatus } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { LangToggle, useLang } from "../i18n";
@@ -22,7 +24,9 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
   const { user, ready } = useAuth();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [me, setMe] = useState<(LngLat & { heading: number | null }) | null>(null);
-  const [banner, setBanner] = useState<"start" | "done" | null>(null);
+  const [banner, setBanner] = useState<"start" | "done" | "timeup" | null>(null);
+  const [declining, setDeclining] = useState(false);
+  const [muted, setMutedState] = useState(isMuted);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState(false);
@@ -84,6 +88,18 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
     );
     return () => navigator.geolocation.clearWatch(w);
   }, [quest?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* mission timer: when it runs out while the receiver is looking, say so once */
+  useEffect(() => {
+    if (!quest?.dueAt || isOwner || quest.status === "completed" || quest.status === "declined") return;
+    const ms = Date.parse(quest.dueAt) - Date.now();
+    if (ms <= 0) return;
+    const timer = setTimeout(() => {
+      setBanner("timeup");
+      sfx("timeup");
+    }, ms);
+    return () => clearTimeout(timer);
+  }, [quest?.dueAt, quest?.status, isOwner]);
 
   /* frame the map so the pin clears the card (card sits beside the pin on wide screens) */
   const padding = useCallback((): Pad => {
@@ -175,13 +191,31 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
       setLoad({ state: "ok", quest: q });
       if (next === "completed") {
         setBanner("done");
-        navigator.vibrate?.([30, 40, 60]);
-      }
+        sfx("complete");
+      } else sfx("accept");
     } catch {
       setErr(t.v.updateFailed);
     } finally {
       setBusy(false);
     }
+  }
+
+  async function decline(note: string) {
+    if (!quest) return;
+    setErr("");
+    try {
+      const q = await setStatus(quest, "declined", note);
+      setLoad({ state: "ok", quest: q });
+      setDeclining(false);
+      sfx("decline");
+    } catch {
+      setErr(t.v.updateFailed);
+    }
+  }
+
+  function toggleMute() {
+    setMuted(!muted);
+    setMutedState(!muted);
   }
 
   async function save() {
@@ -240,6 +274,9 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
           <HeartSolid size={14} /> Side Quest
         </a>
         <div className="hud-end">
+          <button className="hud-icon" onClick={toggleMute} aria-label={muted ? t.v.unmute : t.v.mute} aria-pressed={muted}>
+            {muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+          </button>
           <LangToggle className="hud-lang" />
           <span className={`hud-status s-${quest.status}`}>{t.status[quest.status]}</span>
         </div>
@@ -252,6 +289,7 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
               <bdi>{t.v.sentTo(quest.to)}</bdi>{" "}
               {quest.status === "completed" ? t.v.completedNote : MODE === "link" ? t.v.progressLink(quest.to) : t.v.progressLive}
             </p>
+            {quest.status === "declined" && <p className="qcard-declined">{t.v.theyPassed(quest.to, quest.reply ?? "")}</p>}
             <div className="qcard-actions">
               <button className="btn btn-ghost" onClick={copyLink}>
                 {copied ? <Check size={18} /> : <Copy size={18} />} {copied ? t.v.copied : t.v.copyLink}
@@ -262,14 +300,27 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
           <>
             <div className="qcard-actions">
               {quest.status === "active" && (
-                <button className="btn btn-pink" disabled={busy} onClick={() => advance("accepted")}>
-                  {t.v.accept}
-                </button>
+                <>
+                  <button className="btn btn-pink" disabled={busy} onClick={() => advance("accepted")}>
+                    {t.v.accept}
+                  </button>
+                  <button className="btn btn-ghost btn-narrow" disabled={busy} onClick={() => setDeclining(true)}>
+                    {t.v.notNow}
+                  </button>
+                </>
               )}
               {quest.status === "accepted" && (
                 <button className="btn btn-pink" disabled={busy} onClick={() => advance("completed")}>
                   <Check size={18} /> {t.v.done}
                 </button>
+              )}
+              {quest.status === "declined" && (
+                <>
+                  <p className="qcard-declined">{t.v.youPassed(quest.reply ?? "")}</p>
+                  <button className="btn btn-pink" disabled={busy} onClick={() => advance("accepted")}>
+                    {t.v.acceptAfterAll}
+                  </button>
+                </>
               )}
               {quest.status === "completed" && (
                 <a className="btn btn-pink" href={backLink}>
@@ -278,7 +329,12 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
               )}
             </div>
             <div className="qcard-nav">
-              {quest.status !== "completed" && (
+              {quest.status === "accepted" && (
+                <button className="link-btn" onClick={() => setDeclining(true)}>
+                  {t.v.notNow}
+                </button>
+              )}
+              {quest.status !== "completed" && quest.status !== "declined" && (
                 <>
                   <Navigation size={15} aria-label={t.v.navigate} />
                   <a href={links.waze} target="_blank" rel="noreferrer">Waze</a>
@@ -302,7 +358,22 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
         )}
       </QuestCard>
 
-      {banner === "start" && <Banner kicker={t.v.bannerFrom(quest.from)} title={quest.title} onDone={() => setBanner(null)} />}
+      {banner === "start" && (
+        <Banner
+          kicker={t.v.bannerFrom(quest.from)}
+          title={quest.title}
+          hold
+          hint={t.v.tapToStart}
+          onDone={() => {
+            sfx("start");
+            setBanner(null);
+          }}
+        />
+      )}
+      {banner === "timeup" && (
+        <Banner kicker={quest.title} title={t.v.bannerTimeUp} sub={t.v.bannerTimeUpSub} tone="fail" onDone={() => setBanner(null)} />
+      )}
+      {declining && <DeclineSheet quest={quest} onSend={decline} onClose={() => setDeclining(false)} />}
       {banner === "done" && (
         <Banner
           kicker={t.v.bannerDone}

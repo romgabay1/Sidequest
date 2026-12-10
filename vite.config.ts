@@ -22,12 +22,21 @@ function csp(env: Record<string, string>): Plugin {
     "base-uri 'self'",
     "form-action 'none'",
   ].join("; ");
+  // link previews (WhatsApp, iMessage, Telegram) need an absolute image URL; the deploy sets SITE_URL
+  const site = env.SITE_URL ? env.SITE_URL.replace(/\/?$/, "/") : "";
+  const image = `${site || env.BASE_PATH || "/"}og.jpg`;
   return {
     name: "sidequest-csp",
     apply: "build",
     transformIndexHtml: () => [
       { tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: policy }, injectTo: "head-prepend" },
       { tag: "meta", attrs: { name: "referrer", content: "strict-origin-when-cross-origin" }, injectTo: "head-prepend" },
+      { tag: "meta", attrs: { property: "og:image", content: image }, injectTo: "head" },
+      { tag: "meta", attrs: { property: "og:image:width", content: "1200" }, injectTo: "head" },
+      { tag: "meta", attrs: { property: "og:image:height", content: "630" }, injectTo: "head" },
+      { tag: "meta", attrs: { property: "og:image:alt", content: "New quest · משימה חדשה" }, injectTo: "head" },
+      { tag: "meta", attrs: { name: "twitter:image", content: image }, injectTo: "head" },
+      ...(site ? [{ tag: "meta", attrs: { property: "og:url", content: site }, injectTo: "head" as const }] : []),
     ],
   };
 }

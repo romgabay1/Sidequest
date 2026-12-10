@@ -57,7 +57,7 @@ export function forgetSent(id: string) {
   writeJSON(SENT_KEY, sentQuests().filter((s) => s.id !== id));
 }
 
-type LocalStatus = { status: QuestStatus; acceptedAt?: string; completedAt?: string };
+type LocalStatus = { status: QuestStatus; acceptedAt?: string; completedAt?: string; reply?: string };
 const localStatus = (id: string) => readJSON<Record<string, LocalStatus>>(STATUS_KEY, {})[id];
 function saveLocalStatus(id: string, s: LocalStatus) {
   writeJSON(STATUS_KEY, { ...readJSON<Record<string, LocalStatus>>(STATUS_KEY, {}), [id]: s });
@@ -79,7 +79,8 @@ export async function createQuest(
   personId?: string,
 ): Promise<{ quest: Quest; link: string; ownerToken?: string }> {
   if (sb) {
-    const { data, error } = await sb.rpc("create_quest", { p: { ...d, person_id: personId ?? null } });
+    const { dueAt, ...rest } = d;
+    const { data, error } = await sb.rpc("create_quest", { p: { ...rest, due_at: dueAt ?? null, person_id: personId ?? null } });
     if (error) throw new Error(error.message);
     const res = data as { id: string; owner_token: string; created_at: string };
     const quest: Quest = { ...d, id: res.id, status: "active", createdAt: res.created_at, isSender: true };
@@ -98,6 +99,7 @@ export type Row = {
   id: string; from_name: string; to_name: string; avatar?: string | null; title: string; details: string;
   type: Quest["type"]; reward: string; lat: number; lng: number; place: string; status: QuestStatus;
   created_at: string; accepted_at: string | null; completed_at: string | null;
+  due_at?: string | null; reply?: string;
   is_sender?: boolean; is_receiver?: boolean; claimed?: boolean;
   direction?: "sent" | "received"; relation?: Relation | null;
 };
@@ -106,7 +108,8 @@ export const fromRow = (r: Row): Quest => ({
   id: r.id, from: r.from_name, to: r.to_name, avatar: r.avatar ?? undefined, title: r.title,
   details: r.details, type: r.type, reward: r.reward, lat: r.lat, lng: r.lng, place: r.place,
   status: r.status, createdAt: r.created_at, acceptedAt: r.accepted_at ?? undefined,
-  completedAt: r.completed_at ?? undefined, isSender: r.is_sender, isReceiver: r.is_receiver,
+  completedAt: r.completed_at ?? undefined, dueAt: r.due_at ?? undefined, reply: r.reply || undefined,
+  isSender: r.is_sender, isReceiver: r.is_receiver,
   claimed: r.claimed, direction: r.direction, relation: r.relation ?? undefined,
 });
 
@@ -123,17 +126,18 @@ export function withLocalStatus(q: Quest): Quest {
   return s ? { ...q, ...s } : q;
 }
 
-export async function setStatus(q: Quest, status: QuestStatus): Promise<Quest> {
+export async function setStatus(q: Quest, status: QuestStatus, note?: string): Promise<Quest> {
   const now = new Date().toISOString();
   if (sb) {
-    const { data, error } = await sb.rpc("set_quest_status", { quest_id: q.id, new_status: status });
+    const { data, error } = await sb.rpc("set_quest_status", { quest_id: q.id, new_status: status, note: note ?? null });
     if (error) throw new Error(error.message);
     return data ? fromRow(data as Row) : q;
   }
   const next: LocalStatus = {
     status,
-    acceptedAt: q.acceptedAt ?? now,
+    acceptedAt: status === "declined" ? q.acceptedAt : q.acceptedAt ?? now,
     completedAt: status === "completed" ? now : undefined,
+    reply: status === "declined" ? (note ?? "").trim().slice(0, 120) : q.reply,
   };
   saveLocalStatus(q.id, next);
   return { ...q, ...next };

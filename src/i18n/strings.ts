@@ -2,6 +2,8 @@ import type { QuestStatus, QuestType } from "../lib/quest";
 
 export type Lang = "en" | "he";
 export type Relation = "partner" | "family" | "friend" | "roommate" | "other";
+export type TimerKey = "none" | "m30" | "h1" | "h2" | "eod";
+export const TIMERS: TimerKey[] = ["none", "m30", "h1", "h2", "eod"];
 export const RELATIONS: Relation[] = ["partner", "family", "friend", "roommate", "other"];
 
 type Preset = { label: string; title: string; type: QuestType; hint: string };
@@ -24,7 +26,7 @@ const en = {
     flowers: "Flowers", coffee: "Coffee", dessert: "Dessert", dinner: "Dinner", date: "Date night", ride: "Ride",
     groceries: "Groceries", walk: "Walk", laundry: "Laundry", home: "Home", errand: "Errand",
   } as Record<QuestType, string>,
-  status: { active: "Waiting", accepted: "On the way", completed: "Done" } as Record<QuestStatus, string>,
+  status: { active: "Waiting", accepted: "On the way", completed: "Done", declined: "Not now" } as Record<QuestStatus, string>,
   rel: { partner: "Partner", family: "Family", friend: "Friend", roommate: "Roommate", other: "Other" } as Record<Relation, string>,
 
   presets: [
@@ -58,6 +60,8 @@ const en = {
     type: "Type",
     reward: "Reward",
     rewardPh: "What they get for finishing",
+    timer: "Time limit",
+    timers: { none: "No rush", m30: "30 min", h1: "1 hour", h2: "2 hours", eod: "End of day" } as Record<TimerKey, string>,
     location: "Location",
     searchPh: "Search a place or address",
     useMyLocation: "Use my location",
@@ -86,6 +90,8 @@ const en = {
     droppedPin: "Dropped pin",
     untitled: "Name your quest",
     someone: "You",
+    time: "Time",
+    timeUp: "Time's up",
   },
 
   v: {
@@ -111,6 +117,25 @@ const en = {
     savedToMine: "Saved to your quests",
     loginToSave: "Log in to keep it",
     navigate: "Navigate",
+    notNow: "Not now",
+    tapToStart: "Tap to start",
+    bannerTimeUp: "Time's up",
+    bannerTimeUpSub: "You can still finish it.",
+    youPassed: (note: string) => (note ? `You passed: “${note}”` : "You passed on this one."),
+    acceptAfterAll: "Accept after all",
+    theyPassed: (to: string, note: string) => (note ? `${to} passed: “${note}”` : `${to} passed for now.`),
+    mute: "Mute sounds",
+    unmute: "Turn sounds on",
+  },
+
+  no: {
+    title: "Not now?",
+    body: (from: string) => `Send ${from} a quick reply.`,
+    quick: ["Tomorrow?", "No time right now", "After work?", "Can't today"],
+    customPh: "Or write your own",
+    send: "Send reply",
+    whatsapp: "Reply on WhatsApp",
+    waText: (from: string, title: string, note: string) => `${from}, about “${title}”: ${note}`,
   },
 
   share: {
@@ -186,7 +211,7 @@ const he: Strings = {
     flowers: "פרחים", coffee: "קפה", dessert: "קינוח", dinner: "ארוחת ערב", date: "דייט", ride: "הסעה",
     groceries: "קניות", walk: "הליכה", laundry: "כביסה", home: "בית", errand: "סידור",
   },
-  status: { active: "ממתינה", accepted: "בדרך", completed: "בוצעה" },
+  status: { active: "ממתינה", accepted: "בדרך", completed: "בוצעה", declined: "לא עכשיו" },
   rel: { partner: "החצי השני", family: "משפחה", friend: "חברים", roommate: "שותפים לדירה", other: "אחר" },
 
   presets: [
@@ -220,6 +245,8 @@ const he: Strings = {
     type: "סוג",
     reward: "פרס",
     rewardPh: "מה מקבלים בסוף",
+    timer: "זמן למשימה",
+    timers: { none: "בלי לחץ", m30: "חצי שעה", h1: "שעה", h2: "שעתיים", eod: "עד סוף היום" },
     location: "מיקום",
     searchPh: "חיפוש מקום או כתובת",
     useMyLocation: "להשתמש במיקום שלי",
@@ -248,6 +275,8 @@ const he: Strings = {
     droppedPin: "סיכה במפה",
     untitled: "שם המשימה",
     someone: "מישהו",
+    time: "זמן",
+    timeUp: "נגמר הזמן",
   },
 
   v: {
@@ -273,6 +302,25 @@ const he: Strings = {
     savedToMine: "נשמרה במשימות שלך",
     loginToSave: "להתחבר ולשמור",
     navigate: "ניווט",
+    notNow: "לא עכשיו",
+    tapToStart: "נוגעים כדי להתחיל",
+    bannerTimeUp: "נגמר הזמן",
+    bannerTimeUpSub: "אפשר לסיים בכל זאת.",
+    youPassed: (note: string) => (note ? `דחית: "${note}"` : "דחית את המשימה הזו."),
+    acceptAfterAll: "לצאת למשימה בכל זאת",
+    theyPassed: (to: string, note: string) => (note ? `המשימה נדחתה. התשובה של ${to}: "${note}"` : "המשימה נדחתה בינתיים."),
+    mute: "להשתיק",
+    unmute: "להפעיל צלילים",
+  },
+
+  no: {
+    title: "לא עכשיו?",
+    body: (from: string) => `אפשר לשלוח תשובה קצרה ${pre("ל", from)}.`,
+    quick: ["אולי מחר?", "אין לי זמן כרגע", "אחרי העבודה?", "היום זה לא יסתדר"],
+    customPh: "או לכתוב משהו אחר",
+    send: "לשלוח תשובה",
+    whatsapp: "לענות בוואטסאפ",
+    waText: (from: string, title: string, note: string) => `${from}, לגבי "${title}": ${note}`,
   },
 
   share: {
