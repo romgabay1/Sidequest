@@ -89,10 +89,10 @@ export function QuestPin({ type, distance, pulse = true }: { type: QuestType; di
 }
 
 /** "You are here": a white arrow, like the player blip on a game minimap. */
-export function PlayerBlip({ heading }: { heading?: number | null }) {
+export function PlayerBlip({ heading, label }: { heading?: number | null; label?: string }) {
   return (
-    <div className="blip" style={{ transform: `rotate(${heading ?? 0}deg)` }}>
-      <svg viewBox="0 0 24 24" width="26" height="26" aria-label="You">
+    <div className="blip" style={{ transform: `rotate(${heading ?? 0}deg)` }} title={label}>
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden>
         <path d="M12 2l8 19-8-4.5L4 21z" fill="#fff" stroke="#22243a" strokeWidth="1.6" strokeLinejoin="round" />
       </svg>
     </div>

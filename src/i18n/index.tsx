@@ -17,11 +17,16 @@ function initialLang(): Lang {
   return navigator.languages?.some((l) => l.toLowerCase().startsWith("he") || l.toLowerCase().startsWith("iw")) ? "he" : "en";
 }
 
+// applied at load, before React paints anything
+const BOOT = initialLang();
+document.documentElement.lang = BOOT;
+document.documentElement.dir = STRINGS[BOOT].dir;
+
 type Ctx = { lang: Lang; t: Strings; setLang: (l: Lang) => void; toggle: () => void };
 const LangCtx = createContext<Ctx | null>(null);
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(initialLang);
+  const [lang, setLangState] = useState<Lang>(BOOT);
 
   useEffect(() => {
     const t = STRINGS[lang];

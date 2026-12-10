@@ -6,6 +6,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { gameStyle } from "./style";
 import type { LngLat } from "../lib/geo";
 import { useLang } from "../i18n";
+import { STRINGS } from "../i18n/strings";
 
 // MapLibre 6 looks for its worker next to its own file, which a bundler moves; point at the copied asset
 maplibregl.setWorkerUrl(workerUrl);
@@ -47,6 +48,7 @@ export function GameMap({ center, zoom = 15, cooperative, onClick, onMap, childr
           pitchWithRotate: false,
           cooperativeGestures: cooperative,
           attributionControl: false,
+          locale: STRINGS[firstLang.current].mapUi,
         });
         // top-right keeps the OpenStreetMap credit visible above the mission card
         m.addControl(new maplibregl.AttributionControl({ compact: true }), "top-right");
@@ -73,6 +75,7 @@ export function GameMap({ center, zoom = 15, cooperative, onClick, onMap, childr
   useEffect(() => {
     if (!map || lang === firstLang.current) return;
     firstLang.current = lang;
+    relabel(map, STRINGS[lang].mapUi);
     gameStyle(lang)
       .then((style) => map.setStyle(style, { diff: true }))
       .catch(() => {});
@@ -87,9 +90,23 @@ export function GameMap({ center, zoom = 15, cooperative, onClick, onMap, childr
   );
 }
 
+/** The map library writes its labels once; rewrite them in place when the language changes. */
+function relabel(map: maplibregl.Map, ui: Record<string, string>) {
+  const root = map.getContainer();
+  const set = (sel: string, attrs: string[], text: string) =>
+    root.querySelectorAll(sel).forEach((el) => attrs.forEach((a) => (a === "text" ? (el.textContent = text) : el.setAttribute(a, text))));
+  set(".maplibregl-canvas", ["aria-label"], ui["Map.Title"]);
+  set(".maplibregl-ctrl-attrib-button", ["title", "aria-label"], ui["AttributionControl.ToggleAttribution"]);
+  set(".maplibregl-desktop-message", ["text"], ui[/Mac/.test(navigator.platform) ? "CooperativeGesturesHandler.MacHelpText" : "CooperativeGesturesHandler.WindowsHelpText"]);
+  set(".maplibregl-mobile-message", ["text"], ui["CooperativeGesturesHandler.MobileHelpText"]);
+  // keep the map's own locale in step for anything it creates later
+  (map as unknown as { _locale?: Record<string, string> })._locale = { ...(map as unknown as { _locale?: Record<string, string> })._locale, ...ui };
+}
+
 interface MarkerProps {
   map: maplibregl.Map;
   at: LngLat;
+  label?: string;
   anchor?: maplibregl.PositionAnchor;
   draggable?: boolean;
   onDragEnd?: (at: LngLat) => void;
@@ -97,7 +114,8 @@ interface MarkerProps {
 }
 
 /** A MapLibre marker whose content is ordinary React. */
-export function MapMarker({ map, at, anchor = "bottom", draggable, onDragEnd, children }: MarkerProps) {
+export function MapMarker({ map, at, anchor = "bottom", draggable, onDragEnd, label, children }: MarkerProps) {
+  const { t } = useLang();
   const [el] = useState(() => document.createElement("div"));
   const marker = useRef<maplibregl.Marker | null>(null);
   const dragRef = useRef(onDragEnd);
@@ -120,6 +138,11 @@ export function MapMarker({ map, at, anchor = "bottom", draggable, onDragEnd, ch
   useEffect(() => {
     marker.current?.setLngLat([at.lng, at.lat]);
   }, [at.lng, at.lat]);
+
+  // the library labels every marker "Map marker"; say what this one is, in the app's language
+  useEffect(() => {
+    el.setAttribute("aria-label", label || t.mapUi["Marker.Title"]);
+  }, [el, label, t]);
 
   return createPortal(children, el);
 }

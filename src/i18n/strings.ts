@@ -117,6 +117,8 @@ const en = {
     savedToMine: "Saved to your quests",
     loginToSave: "Log in to keep it",
     navigate: "Navigate",
+    maps: { waze: "Waze", google: "Google Maps", apple: "Apple Maps" },
+    you: "You are here",
     notNow: "Not now",
     tapToStart: "Tap to start",
     bannerTimeUp: "Time's up",
@@ -187,6 +189,20 @@ const en = {
     deleteConfirm: "Delete forever? All your quests and people go too.",
     deleteYes: "Yes, delete",
   },
+
+  /** the map library's own labels and hints */
+  mapUi: {
+    "Map.Title": "Map",
+    "Marker.Title": "Map pin",
+    "AttributionControl.ToggleAttribution": "Map credits",
+    "AttributionControl.MapFeedback": "Map feedback",
+    "CooperativeGesturesHandler.WindowsHelpText": "Use Ctrl + scroll to zoom the map",
+    "CooperativeGesturesHandler.MacHelpText": "Use ⌘ + scroll to zoom the map",
+    "CooperativeGesturesHandler.MobileHelpText": "Use two fingers to move the map",
+    "NavigationControl.ZoomIn": "Zoom in",
+    "NavigationControl.ZoomOut": "Zoom out",
+    "NavigationControl.ResetBearing": "Reset bearing to north",
+  } as Record<string, string>,
 
   legal: {
     link: "Privacy, terms & credits",
@@ -302,6 +318,8 @@ const he: Strings = {
     savedToMine: "נשמרה במשימות שלך",
     loginToSave: "להתחבר ולשמור",
     navigate: "ניווט",
+    maps: { waze: "Waze", google: "מפות Google", apple: "מפות Apple" },
+    you: "המיקום שלך",
     notNow: "לא עכשיו",
     tapToStart: "נוגעים כדי להתחיל",
     bannerTimeUp: "נגמר הזמן",
@@ -371,6 +389,19 @@ const he: Strings = {
     deleteAccount: "למחוק את החשבון",
     deleteConfirm: "למחוק לתמיד? כל המשימות והקרובים יימחקו.",
     deleteYes: "כן, למחוק",
+  },
+
+  mapUi: {
+    "Map.Title": "מפה",
+    "Marker.Title": "סיכה במפה",
+    "AttributionControl.ToggleAttribution": "קרדיטים של המפה",
+    "AttributionControl.MapFeedback": "משוב על המפה",
+    "CooperativeGesturesHandler.WindowsHelpText": "כדי להגדיל את המפה: Ctrl וגלגלת",
+    "CooperativeGesturesHandler.MacHelpText": "כדי להגדיל את המפה: ⌘ וגלגלת",
+    "CooperativeGesturesHandler.MobileHelpText": "מזיזים את המפה עם שתי אצבעות",
+    "NavigationControl.ZoomIn": "הגדלה",
+    "NavigationControl.ZoomOut": "הקטנה",
+    "NavigationControl.ResetBearing": "איפוס הכיוון לצפון",
   },
 
   legal: {

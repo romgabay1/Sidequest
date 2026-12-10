@@ -257,12 +257,12 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
       <GameMap center={quest} zoom={15.5} onMap={onMap}>
         {(map) => (
           <>
-            <MapMarker map={map} at={quest}>
+            <MapMarker map={map} at={quest} label={quest.title}>
               <QuestPin type={quest.type} distance={dist} pulse={quest.status !== "completed"} />
             </MapMarker>
             {me && (
-              <MapMarker map={map} at={me} anchor="center">
-                <PlayerBlip heading={me.heading} />
+              <MapMarker map={map} at={me} anchor="center" label={t.v.you}>
+                <PlayerBlip heading={me.heading} label={t.v.you} />
               </MapMarker>
             )}
           </>
@@ -337,9 +337,9 @@ export function QuestView({ id, code }: { id: string | null; code: string | null
               {quest.status !== "completed" && quest.status !== "declined" && (
                 <>
                   <Navigation size={15} aria-label={t.v.navigate} />
-                  <a href={links.waze} target="_blank" rel="noreferrer">Waze</a>
-                  <a href={links.google} target="_blank" rel="noreferrer">Google Maps</a>
-                  <a href={links.apple} target="_blank" rel="noreferrer">Apple Maps</a>
+                  <a href={links.waze} target="_blank" rel="noreferrer">{t.v.maps.waze}</a>
+                  <a href={links.google} target="_blank" rel="noreferrer">{t.v.maps.google}</a>
+                  <a href={links.apple} target="_blank" rel="noreferrer">{t.v.maps.apple}</a>
                 </>
               )}
               {canSave &&
