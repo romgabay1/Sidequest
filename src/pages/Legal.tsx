@@ -2,7 +2,7 @@ import { HeartSolid } from "../components/icons";
 import { LangToggle, useLang } from "../i18n";
 
 const ISSUES = "https://github.com/romgabay1/Sidequest/issues";
-const UPDATED = { en: "10 December 2026", he: "10 בדצמבר 2026" };
+const UPDATED = { en: "11 December 2026", he: "11 בדצמבר 2026" };
 
 type Section = { id: string; title: string; body: (string | string[])[] };
 
@@ -27,6 +27,7 @@ const EN: Section[] = [
         "Without an account: the same quest data. Your list of sent quests stays only on your phone.",
       ],
       "Location: when you open a quest, your position is used on your phone to show the distance and your arrow on the map. It is never sent to us or saved. When you tap \"Use my location\", that spot becomes the quest's pin.",
+      "My day (calendar): the calendar link you paste is saved only on your device. When you open My day, a function on our server uses it to read the next 7 days of events and sends them back to you; it doesn't save the link or the events. To put events on the map, their place names are looked up with Photon. What you mark as done and your past missions are saved only on your device, and disconnecting the calendar deletes all of it.",
       "Who else sees what: anyone with a quest's link can see that quest, so share links only with the person they're for. The map tiles come from OpenFreeMap and place search from Photon (OpenStreetMap data), which receive your IP address and search text like any website. Login is handled by Google and Supabase. Data is stored with Supabase in the EU (Frankfurt). The site is hosted on GitHub Pages.",
       "No ads, no tracking, no selling of data.",
       "Deleting: senders can delete any quest they sent. \"Delete my account\" removes your profile, your people and the quests you sent, right away.",
@@ -71,6 +72,7 @@ const HE: Section[] = [
         "בלי חשבון: אותם פרטי משימה. רשימת המשימות ששלחת נשמרת רק במכשיר שלך.",
       ],
       "מיקום: כשפותחים משימה, המיקום משמש רק במכשיר שלך כדי להראות את המרחק ואת החץ על המפה. הוא לא נשלח אלינו ולא נשמר. כשלוחצים על \"להשתמש במיקום שלי\", המיקום הנוכחי הופך לסיכה של המשימה.",
+      "היום שלי (יומן): הקישור ליומן נשמר רק במכשיר שלך. כשפותחים את \"היום שלי\", השרת שלנו משתמש בו כדי לקרוא את האירועים של 7 הימים הקרובים ומחזיר אותם אליך, בלי לשמור את הקישור או את האירועים. כדי להציג את האירועים על המפה, שולחים את שמות המקומות שלהם לחיפוש ב־Photon. המשימות שסימנת כבוצעות נשמרות רק במכשיר שלך, וניתוק היומן מוחק את כל זה.",
       "מי עוד רואה מה: כל מי שיש לו קישור למשימה יכול לראות אותה, ולכן כדאי לשלוח קישור רק למי שהמשימה בשבילו. אריחי המפה מגיעים מ־OpenFreeMap והחיפוש מ־Photon (נתוני OpenStreetMap). השירותים האלה מקבלים את כתובת ה־IP ואת מה שמחפשים, כמו כל אתר. ההתחברות עוברת דרך Google ו־Supabase. הנתונים נשמרים ב־Supabase באיחוד האירופי (פרנקפורט). האתר מתארח ב־GitHub Pages.",
       "בלי פרסומות, בלי מעקב ובלי מכירת מידע.",
       "מחיקה: אפשר למחוק כל משימה ששלחת. כשמוחקים את החשבון, נמחקים מיד הפרופיל, האנשים שהוספת והמשימות ששלחת.",

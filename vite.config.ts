@@ -7,7 +7,8 @@ import react from "@vitejs/plugin-react";
  */
 function csp(env: Record<string, string>): Plugin {
   const supabase = env.VITE_SUPABASE_URL ? new URL(env.VITE_SUPABASE_URL).origin : "";
-  const connect = ["'self'", "https://tiles.openfreemap.org", "https://photon.komoot.io", supabase, env.CSP_EXTRA_CONNECT]
+  const feed = env.VITE_CALENDAR_FEED_URL ? new URL(env.VITE_CALENDAR_FEED_URL).origin : "";
+  const connect = ["'self'", "https://tiles.openfreemap.org", "https://photon.komoot.io", supabase, feed, env.CSP_EXTRA_CONNECT]
     .filter(Boolean)
     .join(" ");
   const policy = [

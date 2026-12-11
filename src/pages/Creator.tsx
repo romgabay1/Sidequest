@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type * as maplibregl from "maplibre-gl";
-import { Inbox, LocateFixed, Plus, Search, Timer, X } from "lucide-react";
+import { CalendarDays, Inbox, LocateFixed, Plus, Search, Timer, X } from "lucide-react";
 import { GameMap, MapMarker } from "../map/GameMap";
 import { Avatar, QuestPin } from "../components/QuestCard";
 import { TypeIcon } from "../components/icons";
@@ -139,6 +139,9 @@ export function Creator() {
           <p className="eyebrow">{t.c.eyebrow}</p>
           <div className="top-actions">
             <LangToggle />
+            <a className="top-btn" href="?page=day" aria-label={t.day.open} title={t.day.open}>
+              <CalendarDays size={18} />
+            </a>
             <button type="button" className="top-btn" onClick={() => setSheet("quests")} aria-label={t.q.title}>
               <Inbox size={18} /> {guestCount > 0 && <span className="top-n">{guestCount}</span>}
             </button>
